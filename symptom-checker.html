@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MediMate — Symptom Checker</title>
+  <style>
+    :root{--bg:#f6f8fc;--card:#fff;--accent:#2774ff;--muted:#6b7280}
+    body{margin:0;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);min-height:100vh}
+    header{padding:14px 20px;background:linear-gradient(90deg,#fff,#f8fbff);display:flex;align-items:center;gap:12px;box-shadow:0 1px 0 rgba(0,0,0,0.04)}
+    h1{margin:0;font-size:18px}
+    .container{max-width:820px;margin:20px auto;padding:18px}
+    .card{background:var(--card);padding:18px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .row{display:flex;gap:12px;flex-wrap:wrap}
+    .sym{flex:1 1 200px}
+    label{display:block;font-size:13px;margin-bottom:6px;color:#111827}
+    input[type="text"],select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;box-sizing:border-box}
+    .symptoms-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:12px 0}
+    .chip{padding:8px 10px;border-radius:8px;background:#f1f5ff;border:1px solid #e6efff;cursor:pointer;text-align:center;user-select:none}
+    .chip.active{background:var(--accent);color:#fff;border-color:transparent}
+    button{padding:10px 14px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .result{margin-top:12px;padding:12px;border-radius:8px;background:#fbfbff;color:#0b1220;border:1px solid #eef2ff}
+    nav{margin-left:auto}
+    a.navlink{color:var(--accent);text-decoration:none;margin-left:12px;font-size:14px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MediMate</h1>
+    <nav>
+      <a class="navlink" href="dashboard.html">Dashboard</a>
+      <a class="navlink" href="history.html">History</a>
+      <a class="navlink" href="login.html" id="logout">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2 style="margin-top:0">Symptom Checker</h2>
+      <p style="color:var(--muted);margin-top:6px">Select symptoms or type a short description. Results are informational only.</p>
+
+      <label for="desc">Describe in a sentence (optional)</label>
+      <input id="desc" type="text" placeholder="e.g., fever and sore throat for 2 days">
+
+      <div style="margin-top:12px">
+        <label>Quick symptoms</label>
+        <div class="symptoms-list" id="symList">
+          <div class="chip">Fever</div>
+          <div class="chip">Cough</div>
+          <div class="chip">Sore throat</div>
+          <div class="chip">Headache</div>
+          <div class="chip">Fatigue</div>
+          <div class="chip">Nausea</div>
+          <div class="chip">Shortness of breath</div>
+          <div class="chip">Diarrhea</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button id="checkBtn">Check</button>
+        <button id="saveBtn" style="background:#e6eefc;color:var(--accent)">Save to History</button>
+      </div>
+
+      <div id="result" class="result" style="display:none"></div>
+    </div>
+  </main>
+
+  <script>
+    // small UI/logic prototype
+    const chips = document.querySelectorAll('.chip');
+    chips.forEach(c => c.addEventListener('click', () => c.classList.toggle('active')));
+
+    function getSelectedSymptoms() {
+      const active = [...document.querySelectorAll('.chip.active')].map(n => n.textContent);
+      const desc = document.getElementById('desc').value.trim();
+      return {active, desc};
+    }
+
+    function simpleInference(symptoms) {
+      // naive mapping for prototype only
+      const s = symptoms.map(x => x.toLowerCase()).join(' ');
+      if (/fever/.test(s) && /cough|sore throat/.test(s)) return ['Viral respiratory infection', 'Common cold'];
+      if (/fever/.test(s) && /headache/.test(s)) return ['Flu-like illness'];
+      if (/nausea|diarrhea/.test(s)) return ['Gastroenteritis'];
+      if (/shortness of breath/.test(s)) return ['Seek medical attention — breathing difficulty'];
+      if (s.length===0) return ['No symptoms selected — try selecting symptoms or describe them.'];
+      return ['Non-specific symptoms — consider seeing a clinician if concerned.'];
+    }
+
+    document.getElementById('checkBtn').addEventListener('click', () => {
+      const {active, desc} = getSelectedSymptoms();
+      const inputs = [...active];
+      if (desc) inputs.push(desc);
+      const results = simpleInference(inputs);
+      const resultEl = document.getElementById('result');
+      resultEl.style.display = 'block';
+      resultEl.innerHTML = '<strong>Possible explanations (prototype):</strong><ul>' + results.map(r => `<li>${r}</li>`).join('') + '</ul><div style="margin-top:8px;color:#6b7280;font-size:13px">This is for informational use only. Not a diagnosis.</div>';
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const {active, desc} = getSelectedSymptoms();
+      const timestamp = new Date().toISOString();
+      const entry = {time: timestamp, symptoms: active, description: desc};
+      const existing = JSON.parse(localStorage.getItem('medimate_history') || '[]');
+      existing.unshift(entry);
+      localStorage.setItem('medimate_history', JSON.stringify(existing.slice(0,50)));
+      alert('Saved to history');
+    });
+
+    // quick auth guard
+    if (!localStorage.getItem('medimate_user')) location.href = 'login.html';
+
+    document.getElementById('logout').addEventListener('click', () => { localStorage.removeItem('medimate_user'); });
+  </script>
+</body>
+</html>

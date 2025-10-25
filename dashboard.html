@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MediMate — Dashboard</title>
+  <style>
+    :root{--bg:#f7f9fe;--card:#fff;--accent:#2774ff;--muted:#6b7280}
+    body{margin:0;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);min-height:100vh}
+    header{padding:14px 20px;background:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 1px 0 rgba(0,0,0,0.04)}
+    .container{max-width:900px;margin:20px auto;padding:18px}
+    .card{background:var(--card);padding:18px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.05);margin-bottom:12px}
+    h1{margin:0;font-size:18px}
+    .grid{display:grid;grid-template-columns:1fr 300px;gap:12px}
+    .btn{display:inline-block;padding:10px 12px;border-radius:8px;background:var(--accent);color:#fff;text-decoration:none}
+    .muted{color:var(--muted);font-size:13px}
+    .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .stat{padding:12px;border-radius:8px;background:#f8fbff}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MediMate</h1>
+    <nav style="margin-left:auto">
+      <a style="color:var(--accent);text-decoration:none;margin-right:12px" href="symptom-checker.html">Check Symptoms</a>
+      <a style="color:var(--accent);text-decoration:none" href="history.html">History</a>
+      <a id="logout" href="login.html" style="margin-left:12px;color:#ef4444">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <section>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div class="muted">Welcome back</div>
+              <h2 id="userGreeting" style="margin:6px 0 0">User</h2>
+            </div>
+            <div>
+              <a class="btn" href="symptom-checker.html">Start Check</a>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:12px">Quick actions and recent activity.</p>
+
+          <div class="quick">
+            <button onclick="location.href='symptom-checker.html'">New check</button>
+            <button onclick="location.href='history.html'">View history</button>
+            <button onclick="exportHistory()">Export history</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <h3 style="margin:6px 0">Latest check</h3>
+            <div id="latest" class="stat muted">No checks yet</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">About</h3>
+          <p class="muted" style="margin:6px 0">MediMate is a prototype AI-assisted symptom helper. Use it for quick guidance and keep your own medical records updated. Not a replacement for professional care.</p>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <h4 style="margin-top:0">Statistics</h4>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="stat">Checks this week: <span id="count">0</span></div>
+            <div class="stat">Saved entries: <span id="saved">0</span></div>
+          </div>
+        </div>
+
+        <div class="card muted">
+          <strong>Account</strong>
+          <div id="acct" style="margin-top:8px"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    if (!localStorage.getItem('medimate_user')) location.href = 'login.html';
+    const user = JSON.parse(localStorage.getItem('medimate_user') || '{}');
+    document.getElementById('userGreeting').textContent = user.name || 'User';
+    document.getElementById('acct').textContent = user.email || '';
+
+    const hist = JSON.parse(localStorage.getItem('medimate_history') || '[]');
+    document.getElementById('saved').textContent = hist.length;
+    document.getElementById('count').textContent = hist.filter(e => new Date(e.time) > new Date(Date.now() - 7*24*60*60*1000)).length;
+
+    if (hist.length) {
+      const latest = hist[0];
+      document.getElementById('latest').innerHTML = `<strong>${(latest.symptoms && latest.symptoms.join(', ')) || 'No quick symptoms'}</strong><div style="color:var(--muted);font-size:13px">${new Date(latest.time).toLocaleString()}</div>`;
+    }
+
+    function exportHistory() {
+      const data = localStorage.getItem('medimate_history') || '[]';
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'medimate-history.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('logout').addEventListener('click', () => { localStorage.removeItem('medimate_user'); });
+  </script>
+</body>
+</html>

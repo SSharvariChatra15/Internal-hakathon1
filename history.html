@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MediMate — History</title>
+  <style>
+    :root{--bg:#f7f9fe;--card:#fff;--accent:#2774ff;--muted:#6b7280}
+    body{margin:0;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);min-height:100vh}
+    header{padding:14px 20px;background:#fff;display:flex;align-items:center;gap:12px;box-shadow:0 1px 0 rgba(0,0,0,0.04)}
+    .container{max-width:900px;margin:20px auto;padding:18px}
+    .card{background:var(--card);padding:14px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.05);margin-bottom:12px}
+    .entry{padding:12px;border-radius:8px;border:1px solid #eef2ff;margin-bottom:8px;background:#fbfdff}
+    .muted{color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:8px;margin-bottom:10px}
+    button{padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .ghost{background:#eef2ff;color:var(--accent)}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MediMate</h1>
+    <nav style="margin-left:auto">
+      <a style="color:var(--accent);text-decoration:none;margin-right:12px" href="dashboard.html">Dashboard</a>
+      <a style="color:var(--accent);text-decoration:none" href="symptom-checker.html">New check</a>
+      <a id="logout" href="login.html" style="margin-left:12px;color:#ef4444">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="margin:0">History</h2>
+        <div class="actions">
+          <button id="clearBtn" class="ghost">Clear all</button>
+          <button id="exportBtn">Export JSON</button>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:8px">Saved symptom checks are shown below. Tap an entry to view details.</p>
+
+      <div id="list" style="margin-top:12px"></div>
+    </div>
+  </main>
+
+  <script>
+    if (!localStorage.getItem('medimate_user')) location.href = 'login.html';
+    const listEl = document.getElementById('list');
+
+    function render() {
+      const hist = JSON.parse(localStorage.getItem('medimate_history') || '[]');
+      listEl.innerHTML = '';
+      if (!hist.length) { listEl.innerHTML = '<div class="muted">No saved checks yet.</div>'; return; }
+      hist.forEach((h, i) => {
+        const div = document.createElement('div');
+        div.className = 'entry';
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+          <div><strong>${(h.symptoms && h.symptoms.join(', ')) || 'No quick symptoms'}</strong>
+          <div class="muted">${new Date(h.time).toLocaleString()}</div></div>
+          <div style="text-align:right">
+            <button onclick="view(${i})" class="ghost" style="margin-bottom:6px">View</button><br>
+            <button onclick="remove(${i})" style="background:#ef4444">Delete</button>
+          </div>
+        </div>`;
+        listEl.appendChild(div);
+      });
+    }
+
+    function view(index) {
+      const hist = JSON.parse(localStorage.getItem('medimate_history') || '[]');
+      const h = hist[index];
+      alert('Time: ' + new Date(h.time).toLocaleString() + '\nSymptoms: ' + (h.symptoms.join(', ') || 'None') + '\nDescription: ' + (h.description || '—'));
+    }
+
+    function remove(index) {
+      if (!confirm('Delete this entry?')) return;
+      const hist = JSON.parse(localStorage.getItem('medimate_history') || '[]');
+      hist.splice(index,1);
+      localStorage.setItem('medimate_history', JSON.stringify(hist));
+      render();
+    }
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (!confirm('Clear all history?')) return;
+      localStorage.removeItem('medimate_history');
+      render();
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const data = localStorage.getItem('medimate_history') || '[]';
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'medimate-history.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('logout').addEventListener('click', () => { localStorage.removeItem('medimate_user'); });
+
+    render();
+  </script>
+</body>
+</html>
